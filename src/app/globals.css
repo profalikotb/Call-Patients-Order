@@ -44,3 +44,6 @@ body { @apply bg-slate-100 text-slate-900 antialiased; font-feature-settings: "t
 .dens-dense .qrow .btn { padding: .15rem .6rem; font-size: .75rem; border-radius: .5rem; }
 .dens-dense .qrow .chip { padding-top: 0; padding-bottom: 0; }
 .dens-dense .qopt { display: none; }
+.dens-dense .qcols .qcode, .dens-compact .qcols .qcode { min-width: 0; }
+.dens-dense .qcols > span:first-child { width: 4.6rem; }
+.dens-dense .qcols > span:last-child { width: 3.8rem; }

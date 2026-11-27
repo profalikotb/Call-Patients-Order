@@ -625,9 +625,14 @@ function Row({ clinic, reload, e, N, ar, lang, SL, isCurrent, busy, policy, open
       st === 'waiting' ? 'border-sky-400' : st === 'called' ? 'border-amber-400 bg-amber-50/50' : st === 'in_room' ? 'border-violet-500 bg-violet-50/50' :
       st === 'absent' || st === 'postponed' ? 'border-rose-300' : 'border-transparent'} ${st === 'cancelled' || st === 'done' ? 'bg-slate-50 opacity-55' : ''}`}>
       <div className={`qnum num grid h-12 w-12 shrink-0 place-items-center rounded-xl text-xl font-extrabold ${isCurrent ? 'bg-gold-500 text-ink-950' : 'bg-slate-100 text-ink-800'}`}>{N(e.queue_number)}</div>
+      {/* fixed columns beside the number: code (click = copy) + the main action (نداء / دخول …) */}
+      <div className="qcols flex shrink-0 items-center gap-1.5">
+        <span className="inline-flex w-[5.6rem] justify-center">{e.patient_code ? <CodeChip code={String(e.patient_code)} /> : <span className="text-xs text-slate-300">—</span>}</span>
+        <span className="inline-flex w-[4.6rem] justify-center">{primary.map((p) => (
+          <button key={p[0]} className="btn-primary w-full shrink-0 px-2 py-2 text-sm" disabled={!!busy} onClick={() => run(p)}>{p[1]}</button>))}</span>
+      </div>
       <div className="qbody min-w-0 flex-1">
         <div className="qline1 flex flex-wrap items-center gap-1.5">
-          {e.patient_code && <CodeChip code={String(e.patient_code)} />}
           <span className="truncate font-bold text-ink-900">{e.patient_name || '—'}</span>
           {isKashf(e.procedure) ? <PayChip clinic={clinic} e={e} notify={notify} reload={reload} />
             : /استشار/.test(e.procedure ?? '') && <span className="qpay inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 text-sm font-bold text-slate-500 ring-1 ring-slate-200" title="الاستشارة مجانية – لا تحتاج طريقة دفع">🆓 مجاني</span>}
@@ -657,8 +662,6 @@ function Row({ clinic, reload, e, N, ar, lang, SL, isCurrent, busy, policy, open
         </div>
       </div>
       <span className={`chip hidden shrink-0 sm:inline-flex ${STATUS_STYLE[st]}`}>{SL[st]}</span>
-      {primary.map((p) => (
-        <button key={p[0]} className="btn-primary shrink-0 px-3 py-2 text-sm" disabled={!!busy} onClick={() => run(p)}>{p[1]}</button>))}
       <div className="relative shrink-0">
         <button className="btn-ghost px-3 py-2" onClick={() => setOpen(!open)} aria-label="more">⋯</button>
         {open && (<>
