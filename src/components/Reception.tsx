@@ -254,7 +254,7 @@ export default function Reception({ clinic }: { clinic: string }) {
         )}
       </header>
 
-      <main className="mx-auto max-w-[1600px] space-y-4 px-3 pt-4 sm:px-5">
+      <main className="mx-auto max-w-[1600px] space-y-2.5 px-3 pt-2.5 sm:px-5">
         {/* current patient (number + code + name) · next three · live counters */}
         {(() => {
           const live = entries.filter((e) => e.status !== 'cancelled');
@@ -273,22 +273,22 @@ export default function Reception({ clinic }: { clinic: string }) {
           const curDone = current?.status === 'done';
           return (
             <section className={`grid gap-3 ${data.role === 'admin' ? 'lg:grid-cols-[1.25fr_2fr]' : ''}`}>
-              <div className="card relative overflow-hidden bg-gradient-to-br from-ink-900 to-ink-700 p-4 text-white ring-0">
+              <div className="card relative overflow-hidden bg-gradient-to-br from-ink-900 to-ink-700 px-4 py-2.5 text-white ring-0">
                 <div className="flex items-center justify-between text-xs font-semibold text-gold-300">
                   <span>{curDone ? (ar ? 'آخر مريض (تم الكشف)' : 'Last patient (seen)') : t('current')}</span>
                   {current && <span className="text-white/60">{SL[current.status as Status]}{current.called_count > 1 ? ` · ×${N(current.called_count)}` : ''}</span>}
                 </div>
                 {current ? (
-                  <div className="mt-1 flex items-center gap-4">
-                    <div key={current.id} className={`num animate-pop font-black leading-none ${curDone ? 'text-white/40' : 'text-gold-400'} ${current.queue_number ? 'text-7xl sm:text-8xl' : 'text-4xl'}`}>
+                  <div className="mt-0.5 flex items-center gap-4">
+                    <div key={current.id} className={`num animate-pop font-black leading-none ${curDone ? 'text-white/40' : 'text-gold-400'} ${current.queue_number ? 'text-5xl sm:text-6xl' : 'text-3xl'}`}>
                       {current.queue_number ? N(current.queue_number) : '✓'}</div>
                     <div className="min-w-0">
                       {current.patient_code && <CodeChip code={String(current.patient_code)} big />}
-                      <div className="mt-1 truncate text-lg font-bold">{current.patient_name}</div>
+                      <div className="mt-0.5 truncate text-base font-bold">{current.patient_name}</div>
                       {current.procedure && <div className="mt-1"><ProcChip p={current.procedure} /></div>}
                     </div>
-                  </div>) : <div className="mt-3 text-white/50">{t('noCurrent')}</div>}
-                <div className="mt-3 border-t border-white/10 pt-2 text-xs">
+                  </div>) : <div className="mt-1 text-white/50">{t('noCurrent')}</div>}
+                <div className="mt-1.5 border-t border-white/10 pt-1.5 text-xs">
                   <span className="text-white/50">{ar ? 'التالي:' : 'Next:'} </span>
                   {nextUp.length ? nextUp.map((e, i) => (
                     <span key={e.id} className={`me-3 ${i === 0 ? 'font-bold text-gold-300' : 'text-white/80'}`}>
@@ -298,30 +298,30 @@ export default function Reception({ clinic }: { clinic: string }) {
                   {s.avg_consult_min > 0 && <span className="ms-2 text-white/40">· {t('avg')} ≈ {N(Math.round(s.avg_consult_min))} {t('min')}</span>}
                 </div>
               </div>
-              {data.role === 'admin' && <div className="grid grid-cols-3 gap-2">   {/* counters: doctor/admin only, hidden from reception staff */}
+              {data.role === 'admin' && <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-6 lg:grid-cols-3 xl:grid-cols-6">   {/* counters: doctor/admin only, hidden from reception staff */}
                 {cards.map(([label, n, icon, bg]) => (
-                  <div key={label} className={`${bg} flex flex-col justify-center rounded-xl px-3 py-2 text-white shadow-sm`}>
-                    <div className="flex items-center justify-between text-xs font-semibold opacity-90"><span>{label}</span><span>{icon}</span></div>
-                    <div className="num text-3xl font-black leading-tight">{N(n)}</div>
+                  <div key={label} className={`${bg} flex flex-col justify-center rounded-lg px-2.5 py-1 text-white shadow-sm`}>
+                    <div className="flex items-center justify-between text-[11px] font-semibold opacity-90"><span>{label}</span><span>{icon}</span></div>
+                    <div className="num text-2xl font-black leading-none">{N(n)}</div>
                   </div>))}
               </div>}
             </section>);
         })()}
 
         {/* primary controls */}
-        <section className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
-          <button className="btn-gold py-5 text-lg" disabled={!canCall || !!busy}
+        <section className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+          <button className="btn-gold py-2.5 text-base" disabled={!canCall || !!busy}
             onClick={() => act('call_next', null, {}, true)}>📢 {t('callNext')} <kbd className="hidden rounded bg-ink-950/10 px-1.5 text-[10px] lg:inline">F8</kbd></button>
-          <button className="rounded-2xl bg-emerald-600 py-5 text-lg font-bold text-white shadow-sm hover:bg-emerald-500 disabled:opacity-40" disabled={!canCall || !!busy}
+          <button className="rounded-xl bg-emerald-600 py-2.5 text-base font-bold text-white shadow-sm hover:bg-emerald-500 disabled:opacity-40" disabled={!canCall || !!busy}
             onClick={doneAndNext} title={ar ? 'إنهاء الكشف الحالي ثم نداء التالي' : 'Finish current, call next'}>
             ✅ {ar ? 'تم ونداء التالي' : 'Done + next'} <kbd className="hidden rounded bg-white/20 px-1.5 text-[10px] lg:inline">F9</kbd></button>
-          <button className="btn-primary py-4" disabled={!current || !['called', 'in_room'].includes(current?.status) || !!busy} onClick={() => act('repeat')}>🔁 {t('repeat')} <kbd className="hidden rounded bg-white/20 px-1 text-[10px] lg:inline">F10</kbd></button>
-          <button className="btn-ghost py-4" disabled={!current || !['called', 'waiting'].includes(current?.status) || !!busy}
+          <button className="btn-primary py-2" disabled={!current || !['called', 'in_room'].includes(current?.status) || !!busy} onClick={() => act('repeat')}>🔁 {t('repeat')} <kbd className="hidden rounded bg-white/20 px-1 text-[10px] lg:inline">F10</kbd></button>
+          <button className="btn-ghost py-2" disabled={!current || !['called', 'waiting'].includes(current?.status) || !!busy}
             onClick={() => act('skip', current?.id)}>⏭ {t('skip')}</button>
-          <button className="btn-ghost py-4" disabled={!current || current.status !== 'called' || !!busy} onClick={() => act('in_room', current?.id)}>🚪 {t('inRoom')} <kbd className="hidden rounded bg-slate-100 px-1 text-[10px] lg:inline">F6</kbd></button>
-          <button className="btn-ghost py-4" disabled={(!inRoom.length && current?.status !== 'called') || !!busy} onClick={() => act('done')}>✅ {t('finish')}</button>
+          <button className="btn-ghost py-2" disabled={!current || current.status !== 'called' || !!busy} onClick={() => act('in_room', current?.id)}>🚪 {t('inRoom')} <kbd className="hidden rounded bg-slate-100 px-1 text-[10px] lg:inline">F6</kbd></button>
+          <button className="btn-ghost py-2" disabled={(!inRoom.length && current?.status !== 'called') || !!busy} onClick={() => act('done')}>✅ {t('finish')}</button>
         </section>
-        <section className="flex flex-wrap gap-2 text-sm">
+        <section className="toolbar flex flex-wrap items-center gap-1.5">
           <button className="btn-ghost" onClick={async () => {
             setBusy('sync');
             // pressed on a PC that is set as «هذا الجهاز» → that PC sends the list; otherwise ask the sending PC
@@ -367,12 +367,11 @@ export default function Reception({ clinic }: { clinic: string }) {
             <button onClick={openTv}
               className={`btn-ghost gap-2 ${data.display?.audio_ready ? '' : 'ring-2 ring-rose-400 bg-rose-50 text-rose-800'}`}
               title={ar ? 'يفتح شاشة الانتظار (التلفزيون) — اضغط عليها مرة لتفعيل الصوت' : 'opens the TV waiting display — click it once to enable sound'}>
-              <img src="/apps/display-192.png" alt="" className="h-6 w-6 rounded-md" />
-              <span className="text-start leading-tight">{ar ? 'شاشة الانتظار' : 'Waiting display'}
-                <span className="block text-[10px] font-normal text-slate-500">{data.display?.audio_ready ? (ar ? 'الصوت مفعّل' : 'sound on') : (ar ? 'التلفزيون – بالصوت' : 'TV – with sound')}</span></span>
+              <img src="/apps/display-192.png" alt="" className="h-4 w-4 rounded" />
+              <span>{ar ? 'شاشة الانتظار' : 'Waiting display'}<span className="ms-1 text-[10px] font-normal text-slate-500">{data.display?.audio_ready ? (ar ? '· الصوت مفعّل' : '· sound on') : (ar ? '· بالصوت' : '· sound')}</span></span>
             </button>
           )}
-          <span className="ms-auto self-center text-xs text-slate-400">
+          <span className="ms-auto self-center text-[11px] text-slate-400">
             {data.policy === 'time' ? 'ترتيب حسب الموعد' : data.policy === 'checkin' ? 'ترتيب حسب الوصول' : 'أرقام يدوية'}
           </span>
         </section>

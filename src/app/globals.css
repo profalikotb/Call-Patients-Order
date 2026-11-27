@@ -11,6 +11,7 @@ body { @apply bg-slate-100 text-slate-900 antialiased; font-feature-settings: "t
 .btn-primary { @apply btn bg-ink-800 text-white hover:bg-ink-700 shadow-sm; }
 .btn-gold { @apply btn bg-gold-500 text-ink-950 hover:bg-gold-400 shadow; }
 .btn-ghost { @apply btn bg-white text-ink-800 ring-1 ring-slate-200 hover:bg-slate-50; }
+.toolbar .btn { @apply gap-1 rounded-lg px-2.5 py-1 text-[13px]; }   /* compact secondary toolbar (reception) */
 .btn-danger { @apply btn bg-rose-600 text-white hover:bg-rose-500; }
 .card { @apply rounded-2xl bg-white ring-1 ring-slate-200 shadow-sm; }
 .input { @apply w-full rounded-xl border border-slate-300 bg-white px-3 py-2 outline-none focus:border-ink-600 focus:ring-2 focus:ring-ink-600/20; }
