@@ -213,6 +213,21 @@ export default function Reception({ clinic }: { clinic: string }) {
   const lastOk = data.day?.last_sync_ok_at;
   const canCall = s.waiting > 0;
 
+  // primary call buttons – beside the current card (admin, under the counters) or full width (reception)
+  const controls = (
+        <section className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">
+          <button className="btn-gold py-2.5 text-base" disabled={!canCall || !!busy}
+            onClick={() => act('call_next', null, {}, true)}>📢 {t('callNext')} <kbd className="hidden rounded bg-ink-950/10 px-1.5 text-[10px] lg:inline">F8</kbd></button>
+          <button className="rounded-xl bg-emerald-600 py-2.5 text-base font-bold text-white shadow-sm hover:bg-emerald-500 disabled:opacity-40" disabled={!canCall || !!busy}
+            onClick={doneAndNext} title={ar ? 'إنهاء الكشف الحالي ثم نداء التالي' : 'Finish current, call next'}>
+            ✅ {ar ? 'تم ونداء التالي' : 'Done + next'} <kbd className="hidden rounded bg-white/20 px-1.5 text-[10px] lg:inline">F9</kbd></button>
+          <button className="btn-primary py-2" disabled={!current || !['called', 'in_room'].includes(current?.status) || !!busy} onClick={() => act('repeat')}>🔁 {t('repeat')} <kbd className="hidden rounded bg-white/20 px-1 text-[10px] lg:inline">F10</kbd></button>
+          <button className="btn-ghost py-2" disabled={!current || !['called', 'waiting'].includes(current?.status) || !!busy}
+            onClick={() => act('skip', current?.id)}>⏭ {t('skip')}</button>
+          <button className="btn-ghost py-2" disabled={!current || current.status !== 'called' || !!busy} onClick={() => act('in_room', current?.id)}>🚪 {t('inRoom')} <kbd className="hidden rounded bg-slate-100 px-1 text-[10px] lg:inline">F6</kbd></button>
+          <button className="btn-ghost py-2" disabled={(!inRoom.length && current?.status !== 'called') || !!busy} onClick={() => act('done')}>✅ {t('finish')}</button>
+        </section>
+  );
   return (
     <div className="min-h-dvh pb-24">
       {/* header */}
@@ -298,29 +313,20 @@ export default function Reception({ clinic }: { clinic: string }) {
                   {s.avg_consult_min > 0 && <span className="ms-2 text-white/40">· {t('avg')} ≈ {N(Math.round(s.avg_consult_min))} {t('min')}</span>}
                 </div>
               </div>
-              {data.role === 'admin' && <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-6 lg:grid-cols-3 xl:grid-cols-6">   {/* counters: doctor/admin only, hidden from reception staff */}
+              {data.role === 'admin' && <div className="space-y-2">
+              <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-6 lg:grid-cols-3 xl:grid-cols-6">   {/* counters: doctor/admin only, hidden from reception staff */}
                 {cards.map(([label, n, icon, bg]) => (
                   <div key={label} className={`${bg} flex items-center justify-between gap-1 rounded-lg px-2 py-1 text-white shadow-sm`}>
                     <span className="truncate text-[11px] font-semibold opacity-90">{icon} {label}</span>
                     <span className="num text-lg font-black leading-none">{N(n)}</span>
                   </div>))}
+              </div>
+              {controls}
               </div>}
             </section>);
         })()}
 
-        {/* primary controls */}
-        <section className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
-          <button className="btn-gold py-2.5 text-base" disabled={!canCall || !!busy}
-            onClick={() => act('call_next', null, {}, true)}>📢 {t('callNext')} <kbd className="hidden rounded bg-ink-950/10 px-1.5 text-[10px] lg:inline">F8</kbd></button>
-          <button className="rounded-xl bg-emerald-600 py-2.5 text-base font-bold text-white shadow-sm hover:bg-emerald-500 disabled:opacity-40" disabled={!canCall || !!busy}
-            onClick={doneAndNext} title={ar ? 'إنهاء الكشف الحالي ثم نداء التالي' : 'Finish current, call next'}>
-            ✅ {ar ? 'تم ونداء التالي' : 'Done + next'} <kbd className="hidden rounded bg-white/20 px-1.5 text-[10px] lg:inline">F9</kbd></button>
-          <button className="btn-primary py-2" disabled={!current || !['called', 'in_room'].includes(current?.status) || !!busy} onClick={() => act('repeat')}>🔁 {t('repeat')} <kbd className="hidden rounded bg-white/20 px-1 text-[10px] lg:inline">F10</kbd></button>
-          <button className="btn-ghost py-2" disabled={!current || !['called', 'waiting'].includes(current?.status) || !!busy}
-            onClick={() => act('skip', current?.id)}>⏭ {t('skip')}</button>
-          <button className="btn-ghost py-2" disabled={!current || current.status !== 'called' || !!busy} onClick={() => act('in_room', current?.id)}>🚪 {t('inRoom')} <kbd className="hidden rounded bg-slate-100 px-1 text-[10px] lg:inline">F6</kbd></button>
-          <button className="btn-ghost py-2" disabled={(!inRoom.length && current?.status !== 'called') || !!busy} onClick={() => act('done')}>✅ {t('finish')}</button>
-        </section>
+        {data.role !== 'admin' && controls}
         <section className="toolbar flex flex-wrap items-center gap-1.5">
           <button className="btn-ghost" onClick={async () => {
             setBusy('sync');
