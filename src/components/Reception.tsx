@@ -272,23 +272,23 @@ export default function Reception({ clinic }: { clinic: string }) {
           ];
           const curDone = current?.status === 'done';
           return (
-            <section className={`grid gap-3 ${data.role === 'admin' ? 'lg:grid-cols-[1.25fr_2fr]' : ''}`}>
-              <div className="card relative overflow-hidden bg-gradient-to-br from-ink-900 to-ink-700 px-4 py-2.5 text-white ring-0">
+            <section className={`grid items-start gap-2 ${data.role === 'admin' ? 'lg:grid-cols-[1.25fr_2fr]' : ''}`}>
+              <div className="card relative overflow-hidden bg-gradient-to-br from-ink-900 to-ink-700 px-3 py-1.5 text-white ring-0">
                 <div className="flex items-center justify-between text-xs font-semibold text-gold-300">
                   <span>{curDone ? (ar ? 'آخر مريض (تم الكشف)' : 'Last patient (seen)') : t('current')}</span>
                   {current && <span className="text-white/60">{SL[current.status as Status]}{current.called_count > 1 ? ` · ×${N(current.called_count)}` : ''}</span>}
                 </div>
                 {current ? (
                   <div className="mt-0.5 flex items-center gap-4">
-                    <div key={current.id} className={`num animate-pop font-black leading-none ${curDone ? 'text-white/40' : 'text-gold-400'} ${current.queue_number ? 'text-5xl sm:text-6xl' : 'text-3xl'}`}>
+                    <div key={current.id} className={`num animate-pop font-black leading-none ${curDone ? 'text-white/40' : 'text-gold-400'} ${current.queue_number ? 'text-4xl sm:text-5xl' : 'text-2xl'}`}>
                       {current.queue_number ? N(current.queue_number) : '✓'}</div>
                     <div className="min-w-0">
                       {current.patient_code && <CodeChip code={String(current.patient_code)} big />}
                       <div className="mt-0.5 truncate text-base font-bold">{current.patient_name}</div>
                       {current.procedure && <div className="mt-1"><ProcChip p={current.procedure} /></div>}
                     </div>
-                  </div>) : <div className="mt-1 text-white/50">{t('noCurrent')}</div>}
-                <div className="mt-1.5 border-t border-white/10 pt-1.5 text-xs">
+                  </div>) : <div className="text-sm text-white/50">{t('noCurrent')}</div>}
+                <div className="mt-1 border-t border-white/10 pt-1 text-[11px]">
                   <span className="text-white/50">{ar ? 'التالي:' : 'Next:'} </span>
                   {nextUp.length ? nextUp.map((e, i) => (
                     <span key={e.id} className={`me-3 ${i === 0 ? 'font-bold text-gold-300' : 'text-white/80'}`}>
@@ -300,9 +300,9 @@ export default function Reception({ clinic }: { clinic: string }) {
               </div>
               {data.role === 'admin' && <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-6 lg:grid-cols-3 xl:grid-cols-6">   {/* counters: doctor/admin only, hidden from reception staff */}
                 {cards.map(([label, n, icon, bg]) => (
-                  <div key={label} className={`${bg} flex flex-col justify-center rounded-lg px-2.5 py-1 text-white shadow-sm`}>
-                    <div className="flex items-center justify-between text-[11px] font-semibold opacity-90"><span>{label}</span><span>{icon}</span></div>
-                    <div className="num text-2xl font-black leading-none">{N(n)}</div>
+                  <div key={label} className={`${bg} flex items-center justify-between gap-1 rounded-lg px-2 py-1 text-white shadow-sm`}>
+                    <span className="truncate text-[11px] font-semibold opacity-90">{icon} {label}</span>
+                    <span className="num text-lg font-black leading-none">{N(n)}</span>
                   </div>))}
               </div>}
             </section>);
