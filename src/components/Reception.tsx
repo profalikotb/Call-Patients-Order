@@ -42,6 +42,11 @@ export default function Reception({ clinic }: { clinic: string }) {
   const [busy, setBusy] = useState<string | null>(null);
   const [toast, setToast] = useState<{ msg: string; kind: 'ok' | 'err'; undo?: boolean } | null>(null);
   const [filter, setFilter] = useState<'active' | 'all' | Status>('active');
+  // list density: auto-fits the rows to the screen height (normal → compact → dense); can be forced by the 📏 button
+  const [densMode, setDensMode] = useState<'auto' | 'normal' | 'compact' | 'dense'>('auto');
+  const [autoDens, setAutoDens] = useState<'normal' | 'compact' | 'dense'>('normal');
+  const listRef = useRef<HTMLDivElement>(null);
+  useEffect(() => { try { const v = localStorage.getItem('pq_density') as any; if (v) setDensMode(v); } catch {} }, []);
   const [q, setQ] = useState('');
   const [menu, setMenu] = useState<string | null>(null);
   const [dialog, setDialog] = useState<null | { type: 'walkin' } | { type: 'number'; entry: Entry } | { type: 'confirm'; text: string; run: () => void }>(null);
@@ -191,6 +196,16 @@ export default function Reception({ clinic }: { clinic: string }) {
         (dq.length >= 2 && ((e.phone ?? '').includes(dq) || String(e.queue_number ?? '') === dq));
     });
   }, [entries, filter, q]);
+  useEffect(() => {                                   // pick the density that lets the whole list fit the screen
+    const fit = () => {
+      const el = listRef.current; if (!el) return;
+      const top = el.getBoundingClientRect().top + window.scrollY;
+      const avail = window.innerHeight - top - 12, n = shown.length;
+      setAutoDens(n * 74 <= avail ? 'normal' : n * 58 <= avail ? 'compact' : 'dense');   // measured row heights: ~72 / ~57 / ~32 px
+    };
+    fit(); window.addEventListener('resize', fit); return () => window.removeEventListener('resize', fit);
+  }, [shown.length, data]);   // eslint-disable-line
+  const dens = densMode === 'auto' ? autoDens : densMode;
 
   /** Ends this device's session and returns to the login page; after signing in (assistant or admin) it comes straight back here. */
   /** Opens (or focuses) this clinic's waiting display with sound; one named window, so repeated taps don't stack tabs. */
@@ -482,6 +497,9 @@ export default function Reception({ clinic }: { clinic: string }) {
                 if (e.status === 'called') act('repeat'); else act('call', e.id);
                 setQ('');
               }} />
+            <button className="chip bg-slate-100 px-2.5 py-1.5 text-xs text-slate-600 hover:bg-slate-200" title="حجم صفوف القائمة – تلقائي يضبطها لتظهر القائمة كاملة"
+              onClick={() => { const order = ['auto', 'normal', 'compact', 'dense'] as const; const v = order[(order.indexOf(densMode) + 1) % 4]; setDensMode(v); try { localStorage.setItem('pq_density', v); } catch {} }}>
+              📏 {({ auto: 'تلقائي', normal: 'عادي', compact: 'مضغوط', dense: 'مكثف' } as const)[densMode]}{densMode === 'auto' && <span className="opacity-60"> · {({ normal: 'عادي', compact: 'مضغوط', dense: 'مكثف' } as const)[autoDens]}</span>}</button>
             <div className="flex flex-wrap gap-1 text-xs">
               {(['active', 'waiting', 'called', 'in_room', 'absent', 'postponed', 'done', 'cancelled', 'all'] as const).map((f) => {
                 const c = f === 'active' ? s.total - s.done - s.cancelled : f === 'all' ? s.total : s[f];
@@ -520,7 +538,7 @@ export default function Reception({ clinic }: { clinic: string }) {
             </div>
           </div>
 
-          <div className="divide-y divide-slate-100">
+          <div ref={listRef} className={`divide-y divide-slate-100 dens-${dens}`}>
             {shown.length === 0 && <div className="p-8 text-center text-sm text-slate-400">{t('emptyQueue')}</div>}
             {shown.map((e) => (
               <Row key={e.id} clinic={clinic} reload={load} e={e} N={N} ar={ar} lang={lang} SL={SL} isCurrent={e.id === current?.id} busy={busy} policy={data.policy}
@@ -592,18 +610,18 @@ function Row({ clinic, reload, e, N, ar, lang, SL, isCurrent, busy, policy, open
   };
 
   return (
-    <div className={`flex items-center gap-3 border-s-4 px-3 py-2.5 ${
+    <div className={`qrow flex items-center gap-3 border-s-4 px-3 py-2.5 ${
       isCurrent && st !== 'done' ? 'border-emerald-500 bg-emerald-50' :
       e.priority ? 'border-rose-500 bg-rose-50/40' :
       st === 'waiting' ? 'border-sky-400' : st === 'called' ? 'border-amber-400 bg-amber-50/50' : st === 'in_room' ? 'border-violet-500 bg-violet-50/50' :
       st === 'absent' || st === 'postponed' ? 'border-rose-300' : 'border-transparent'} ${st === 'cancelled' || st === 'done' ? 'bg-slate-50 opacity-55' : ''}`}>
-      <div className={`num grid h-12 w-12 shrink-0 place-items-center rounded-xl text-xl font-extrabold ${isCurrent ? 'bg-gold-500 text-ink-950' : 'bg-slate-100 text-ink-800'}`}>{N(e.queue_number)}</div>
-      <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-center gap-1.5">
+      <div className={`qnum num grid h-12 w-12 shrink-0 place-items-center rounded-xl text-xl font-extrabold ${isCurrent ? 'bg-gold-500 text-ink-950' : 'bg-slate-100 text-ink-800'}`}>{N(e.queue_number)}</div>
+      <div className="qbody min-w-0 flex-1">
+        <div className="qline1 flex flex-wrap items-center gap-1.5">
           {e.patient_code && <CodeChip code={String(e.patient_code)} />}
           <span className="truncate font-bold text-ink-900">{e.patient_name || '—'}</span>
           {isKashf(e.procedure) ? <PayChip clinic={clinic} e={e} notify={notify} reload={reload} />
-            : /استشار/.test(e.procedure ?? '') && <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 text-sm font-bold text-slate-500 ring-1 ring-slate-200" title="الاستشارة مجانية – لا تحتاج طريقة دفع">🆓 مجاني</span>}
+            : /استشار/.test(e.procedure ?? '') && <span className="qpay inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 text-sm font-bold text-slate-500 ring-1 ring-slate-200" title="الاستشارة مجانية – لا تحتاج طريقة دفع">🆓 مجاني</span>}
           {e.priority && <span className="chip bg-rose-600 text-white">طارئ</span>}
           {e.source === 'walkin' && <span className="chip bg-teal-50 text-teal-700">بدون حجز</span>}
           {e.dup_hint && <span className="chip bg-amber-100 text-amber-800" title={`حجز آخر اليوم: ${e.dup_hint}`}>⚠ مكرر</span>}
@@ -614,7 +632,7 @@ function Row({ clinic, reload, e, N, ar, lang, SL, isCurrent, busy, policy, open
             <button onClick={linkBooking} className="chip bg-slate-100 text-slate-500 hover:bg-indigo-50 hover:text-indigo-700"
               title="لا يوجد حجز إلكتروني بنفس الكود – اضغط للربط بحجز باسم آخر">بدون حجز · ربط؟</button>)}
         </div>
-        <div className="mt-0.5 flex flex-wrap gap-x-3 text-xs text-slate-500">
+        <div className="qline2 mt-0.5 flex flex-wrap items-center gap-x-3 text-xs text-slate-500">
           <span className="num">{fmtTime12(e.appt_time, lang)}</span>
           {e.procedure && <ProcChip p={e.procedure} />}
           {!e.patient_code && e.booking_id && <span className="num" dir="ltr">#{e.booking_id}</span>}
@@ -625,8 +643,8 @@ function Row({ clinic, reload, e, N, ar, lang, SL, isCurrent, busy, policy, open
             return <span className="rounded-md bg-emerald-600 px-1.5 font-bold text-white">⏱ {m < 1 ? 'بدأ الآن' : `منذ ${N(m)} ${m === 1 ? 'دقيقة' : m === 2 ? 'دقيقتان' : m <= 10 ? 'دقائق' : 'دقيقة'}`}</span>; })()}
           {st === 'waiting' && (() => { const m = Math.max(0, Math.round((Date.now() - new Date(e.checked_in_at ?? e.created_at).getTime()) / 60000));
             return m > 0 ? <span className={m >= 60 ? 'font-semibold text-rose-600' : 'text-slate-500'}>⏱ {ar ? 'ينتظر' : 'waiting'} {N(m)} د</span> : null; })()}
-          {e.est_wait_min !== null && <span className="text-violet-700">≈ {N(e.est_wait_min)} د ({ar ? 'تقديري' : 'est.'})</span>}
-          {e.called_at && <span>نداء {fmtTs12(e.called_at, lang)}</span>}
+          {e.est_wait_min !== null && <span className="qopt text-violet-700">≈ {N(e.est_wait_min)} د ({ar ? 'تقديري' : 'est.'})</span>}
+          {e.called_at && <span className="qopt">نداء {fmtTs12(e.called_at, lang)}</span>}
         </div>
       </div>
       <span className={`chip hidden shrink-0 sm:inline-flex ${STATUS_STYLE[st]}`}>{SL[st]}</span>
@@ -957,7 +975,7 @@ function CodeChip({ code, big }: { code: string; big?: boolean }) {
   return (
     <button type="button" dir="ltr" title="كود المريض – اضغط للنسخ"
       onClick={(ev) => { ev.stopPropagation(); try { navigator.clipboard.writeText(c); setOk(true); setTimeout(() => setOk(false), 1200); } catch {} }}
-      className={`rounded-lg px-2 py-0.5 font-black leading-tight tracking-wide text-white transition ${ok ? 'bg-emerald-600' : 'bg-blue-700 hover:bg-blue-800'} ${big ? 'text-2xl' : 'text-lg'}`}>
+      className={`${big ? '' : 'qcode'} rounded-lg px-2 py-0.5 font-black leading-tight tracking-wide text-white transition ${ok ? 'bg-emerald-600' : 'bg-blue-700 hover:bg-blue-800'} ${big ? 'text-2xl' : 'text-lg'}`}>
       {ok ? '✓ نُسخ' : c}</button>
   );
 }
@@ -966,7 +984,7 @@ function CodeChip({ code, big }: { code: string; big?: boolean }) {
 function ProcChip({ p }: { p: string }) {
   const kashf = /كشف/.test(p), cons = /استشار/.test(p);
   return (
-    <span className={`rounded-md px-2 py-0.5 text-sm font-black ${kashf ? 'bg-[#6b3e26] text-white' : cons ? 'bg-sky-500 text-white' : 'bg-slate-100 text-slate-700'}`}>{p}</span>
+    <span className={`qproc rounded-md px-2 py-0.5 text-sm font-black ${kashf ? 'bg-[#6b3e26] text-white' : cons ? 'bg-sky-500 text-white' : 'bg-slate-100 text-slate-700'}`}>{p}</span>
   );
 }
 
@@ -996,8 +1014,8 @@ function PayChip({ clinic, e, notify, reload }: { clinic: string; e: any; notify
   return (
     <span className="relative inline-flex">
       <button onClick={() => setOpen(!open)} title="طريقة الدفع – اضغط للتغيير"
-        className={`inline-flex items-center gap-1.5 rounded-full py-1 pe-2.5 ps-1 text-sm font-black leading-none shadow-sm transition hover:scale-105 hover:shadow ${p.cls}`}>
-        <span className={`grid h-6 w-6 place-items-center rounded-full text-xs bg-white/25`}>{p.icon}</span>
+        className={`qpay inline-flex items-center gap-1.5 rounded-full py-1 pe-2.5 ps-1 text-sm font-black leading-none shadow-sm transition hover:scale-105 hover:shadow ${p.cls}`}>
+        <span className={`qpay-i grid h-6 w-6 place-items-center rounded-full text-xs bg-white/25`}>{p.icon}</span>
         {p.ar}<span className="text-[10px] opacity-60">▼</span></button>
       {open && (<>
         <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />

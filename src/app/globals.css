@@ -23,3 +23,24 @@ body { @apply bg-slate-100 text-slate-900 antialiased; font-feature-settings: "t
   body { background: white; }
   @page { size: A4; margin: 12mm; }
 }
+
+/* reception list density (auto-fit to the screen) */
+.dens-compact .qrow { padding-top: .3rem; padding-bottom: .3rem; gap: .6rem; }
+.dens-compact .qnum { height: 2.25rem; width: 2.25rem; font-size: 1.05rem; border-radius: .6rem; }
+.dens-compact .qcode { font-size: 1rem; padding: 0 .4rem; }
+.dens-compact .qpay { padding-top: .15rem; padding-bottom: .15rem; font-size: .8rem; }
+.dens-compact .qpay-i { height: 1.15rem; width: 1.15rem; }
+.dens-compact .qproc { font-size: .78rem; padding: 0 .4rem; }
+.dens-compact .qrow .btn { padding: .3rem .7rem; font-size: .8rem; }
+.dens-compact .qopt { display: none; }
+.dens-dense .qrow { padding-top: .1rem; padding-bottom: .1rem; gap: .5rem; }
+.dens-dense .qnum { height: 1.7rem; width: 1.7rem; font-size: .85rem; border-radius: .45rem; }
+.dens-dense .qbody { display: flex; flex-wrap: wrap; align-items: center; column-gap: .75rem; }
+.dens-dense .qline2 { margin-top: 0; }
+.dens-dense .qcode { font-size: .85rem; padding: 0 .35rem; line-height: 1.25rem; }
+.dens-dense .qpay { padding-top: 0; padding-bottom: 0; font-size: .72rem; }
+.dens-dense .qpay-i { height: 1rem; width: 1rem; font-size: .6rem; }
+.dens-dense .qproc { font-size: .72rem; padding: 0 .35rem; }
+.dens-dense .qrow .btn { padding: .15rem .6rem; font-size: .75rem; border-radius: .5rem; }
+.dens-dense .qrow .chip { padding-top: 0; padding-bottom: 0; }
+.dens-dense .qopt { display: none; }
