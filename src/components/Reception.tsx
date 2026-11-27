@@ -139,6 +139,16 @@ export default function Reception({ clinic }: { clinic: string }) {
   const act = useCallback(async (action: string, entryId?: string | null, args: any = {}, versioned = false) => {
     if (busy) return;
     if (action === 'call_next') { if (Date.now() < cooldown.current) return; cooldown.current = Date.now() + 1500; }
+    // every call copies the called patient's code (to paste into Oracle) – copied at once, then corrected from the server answer
+    const ents: any[] = data?.entries ?? [];
+    const isCall = ['call', 'call_next', 'repeat'].includes(action);
+    const guess = !isCall ? null
+      : action === 'call' ? ents.find((e) => e.id === entryId)
+      : action === 'repeat' ? ents.find((e) => e.id === data?.day?.current_entry_id)
+      : ents.filter((e) => e.status === 'waiting').sort((a, b) => (a.position ?? 1e9) - (b.position ?? 1e9))[0];
+    const codeOf = (e: any) => (e?.patient_code ? toWesternDigits(String(e.patient_code)) : '');
+    let copied = codeOf(guess);
+    if (copied) copyText(copied);
     setBusy(action + (entryId ?? '')); setMenu(null);
     try {
       const r = await fetch('/api/queue/action', {
@@ -148,8 +158,12 @@ export default function Reception({ clinic }: { clinic: string }) {
       });
       const j = await r.json().catch(() => ({ ok: false, error: 'network' }));
       if (j.ok) {
+        if (action === 'call_next') {                           // the server decides who is next – copy that patient's code
+          const real = ents.find((e) => (j.entry_id && e.id === j.entry_id) || (j.number && e.queue_number === j.number && ['waiting', 'called'].includes(e.status)));
+          const rc = codeOf(real); if (rc && rc !== copied) { copied = rc; copyText(rc); }
+        }
         const label = action === 'undo' ? `تم التراجع عن: ${ACTION_AR[j.undone_action] ?? ''}` :
-          `${ACTION_AR[action]}${j.number ? ` – رقم ${toArabicDigits(j.number)}` : ''}`;
+          `${ACTION_AR[action]}${j.number ? ` – رقم ${toArabicDigits(j.number)}` : ''}${isCall && copied ? ` · 📋 الكود ${copied} منسوخ` : ''}`;
         flash(ar ? label : `${action} ✓`, 'ok', action !== 'undo' && action !== 'repeat');
       } else flash(ERR_AR[j.error] ?? `خطأ: ${j.error}`, 'err');
     } catch { flash('تعذر الاتصال بالخادم', 'err'); }
@@ -600,12 +614,7 @@ function Row({ clinic, reload, e, N, ar, lang, SL, isCurrent, busy, policy, open
     if (a === '__link') return linkBooking();
     if (a === '__unlink') return confirm(`إلغاء ربط ${e.patient_name} بالحجز الإلكتروني؟`, unlinkBooking);
     if (a === 'cancel') return confirm(`إلغاء دور ${e.patient_name}؟`, () => act('cancel', e.id));
-    if (a === 'call') {
-      // «نداء»: copy the patient code (to paste in Oracle) – the consultation time starts now
-      const code = e.patient_code ? toWesternDigits(String(e.patient_code)) : '';
-      if (code) { try { navigator.clipboard.writeText(code); } catch {} }
-      notify?.(code ? `📋 تم نسخ الكود ${code} – ⏱ بدأ وقت الكشف` : '⏱ بدأ وقت الكشف');
-    }
+    // «نداء»: act() copies the patient code (to paste in Oracle) and shows it in the message
     act(a, e.id, args ?? {});
   };
 
@@ -974,7 +983,7 @@ function CodeChip({ code, big }: { code: string; big?: boolean }) {
   const c = toWesternDigits(code);
   return (
     <button type="button" dir="ltr" title="كود المريض – اضغط للنسخ"
-      onClick={(ev) => { ev.stopPropagation(); try { navigator.clipboard.writeText(c); setOk(true); setTimeout(() => setOk(false), 1200); } catch {} }}
+      onClick={(ev) => { ev.stopPropagation(); copyText(c); setOk(true); setTimeout(() => setOk(false), 1200); }}
       className={`${big ? '' : 'qcode'} rounded-lg px-2 py-0.5 font-black leading-tight tracking-wide text-white transition ${ok ? 'bg-emerald-600' : 'bg-blue-700 hover:bg-blue-800'} ${big ? 'text-2xl' : 'text-lg'}`}>
       {ok ? '✓ نُسخ' : c}</button>
   );
@@ -1027,4 +1036,16 @@ function PayChip({ clinic, e, notify, reload }: { clinic: string; e: any; notify
         </div></>)}
     </span>
   );
+}
+
+// copy text reliably: Clipboard API, falling back to a hidden textarea (older Edge / installed app without permission)
+function copyText(t: string) {
+  const fallback = () => {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = t; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
+    } catch {}
+  };
+  try { navigator.clipboard?.writeText ? navigator.clipboard.writeText(t).catch(fallback) : fallback(); } catch { fallback(); }
 }
