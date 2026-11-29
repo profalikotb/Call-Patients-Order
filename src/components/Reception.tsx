@@ -539,14 +539,30 @@ export default function Reception({ clinic }: { clinic: string }) {
               })}
               {data.role === 'admin' && (() => {          // money total for today (كشف only; استشارة free) – admin only
                 const T = payTotals(entries, data.fee ?? 0);
-                return <button className="rounded-md bg-slate-900 px-2.5 py-1.5 text-xs font-black text-amber-300" title={T.fee ? `💵 كاش ${T.fawry} = ${egp(T.fawrySum)}\n📱 انستاباي ${T.instapay} = ${egp(T.instapaySum)}\n↩ رد ${T.refund} = ${egp(T.refundSum)}\nسعر الكشف ${egp(T.fee)} – اضغط للتغيير` : 'اضغط لتحديد سعر الكشف'}
-                  onClick={async () => {
-                    const v = prompt(`سعر الكشف في ${data.clinic?.name_ar ?? ''} (جنيه):\n(السعر الجديد يُطبق من اليوم – الأيام السابقة تحتفظ بسعرها)`, String(data.fee || ''));
-                    if (v === null) return;
-                    const j = await (await fetch('/api/fee', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ clinic, fee: toWesternDigits(v) }) })).json().catch(() => ({}));
-                    if (j.ok) { flash(`سعر الكشف: ${egp(j.fee)}`); load(); } else flash('سعر غير صحيح', 'err');
-                  }}>💰 {T.fee ? <span className="num">{egp(T.total)}</span> : 'حدّد سعر الكشف'}
-                  {T.fee ? <span className="num font-bold opacity-80"> · 💵{T.fawry} 📱{T.instapay}{T.refund ? ` ↩${T.refund}` : ''}</span> : null}</button>;
+                const setFee = async () => {
+                  const v = prompt(`سعر الكشف في ${data.clinic?.name_ar ?? ''} (جنيه):\n(السعر الجديد يُطبق من اليوم – الأيام السابقة تحتفظ بسعرها)`, String(data.fee || ''));
+                  if (v === null) return;
+                  const j = await (await fetch('/api/fee', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ clinic, fee: toWesternDigits(v) }) })).json().catch(() => ({}));
+                  if (j.ok) { flash(`سعر الكشف: ${egp(j.fee)}`); load(); } else flash('سعر غير صحيح', 'err');
+                };
+                if (!T.fee) return <button onClick={setFee} className="rounded-xl bg-slate-900 px-4 py-2 text-sm font-black text-amber-300 shadow">💰 حدّد سعر الكشف</button>;
+                const pill = (icon: string, label: string, n: number, sum: number, cls: string) => (
+                  <span className={`flex flex-col items-center rounded-lg px-2.5 py-1 leading-tight ${cls}`} title={`${label}: ${n} كشف = ${egp(sum)}`}>
+                    <span className="text-[11px] font-bold opacity-90">{icon} {label}</span>
+                    <span className="num text-lg font-black">{n}</span>
+                  </span>);
+                return (
+                  <button onClick={setFee} title={`سعر الكشف ${egp(T.fee)} – اضغط للتغيير`}
+                    className="flex items-stretch gap-1.5 rounded-xl bg-slate-900 p-1.5 text-white shadow-md ring-1 ring-amber-400/40 transition hover:ring-amber-400">
+                    <span className="flex flex-col justify-center rounded-lg bg-gradient-to-b from-amber-300 to-amber-500 px-3 text-ink-950">
+                      <span className="text-[11px] font-bold">💰 إجمالي اليوم</span>
+                      <span className="num text-2xl font-black leading-none">{egp(T.total)}</span>
+                      <span className="num text-[10px] font-semibold opacity-75">{T.paid} كشف × {Math.round(T.fee)}</span>
+                    </span>
+                    {pill('💵', 'كاش', T.fawry, T.fawrySum, 'bg-gradient-to-b from-[#16A34A] to-[#14532D]')}
+                    {pill('📱', 'انستاباي', T.instapay, T.instapaySum, 'bg-gradient-to-b from-[#8A3FC8] to-[#4B1E78]')}
+                    {pill('↩', 'مرتجع', T.refund, T.refundSum, T.refund ? 'bg-rose-600' : 'bg-white/10 text-white/60')}
+                  </button>);
               })()}
               {data.role === 'admin' && data.policy === 'checkin' && s.booked > 0 && <span className="chip bg-slate-100 text-slate-500">{SL.booked}: {N(s.booked)}</span>}
             </div>
