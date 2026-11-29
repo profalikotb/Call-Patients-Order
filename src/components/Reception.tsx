@@ -327,7 +327,7 @@ export default function Reception({ clinic }: { clinic: string }) {
                     <div key={current.id} className={`num animate-pop font-black leading-none ${curDone ? 'text-white/40' : 'text-gold-400'} ${current.queue_number ? 'text-4xl sm:text-5xl' : 'text-2xl'}`}>
                       {current.queue_number ? N(current.queue_number) : '✓'}</div>
                     <div className="min-w-0">
-                      {current.patient_code && <CodeChip code={String(current.patient_code)} big />}
+                      {current.patient_code && <CodeChip code={String(current.patient_code)} big proc={current.procedure} />}
                       <div className="mt-0.5 truncate text-base font-bold">{current.patient_name}</div>
                       {current.procedure && <div className="mt-1"><ProcChip p={current.procedure} /></div>}
                     </div>
@@ -627,7 +627,7 @@ function Row({ clinic, reload, e, N, ar, lang, SL, isCurrent, busy, policy, open
       <div className={`qnum num grid h-12 w-12 shrink-0 place-items-center rounded-xl text-xl font-extrabold ${isCurrent ? 'bg-gold-500 text-ink-950' : 'bg-slate-100 text-ink-800'}`}>{N(e.queue_number)}</div>
       {/* fixed columns beside the number: code (click = copy) + the main action (نداء / دخول …) */}
       <div className="qcols flex shrink-0 items-center gap-1.5">
-        <span className="inline-flex w-[5.6rem] justify-center">{e.patient_code ? <CodeChip code={String(e.patient_code)} /> : <span className="text-xs text-slate-300">—</span>}</span>
+        <span className="inline-flex w-[5.6rem] justify-center">{e.patient_code ? <CodeChip code={String(e.patient_code)} proc={e.procedure} /> : <span className="text-xs text-slate-300">—</span>}</span>
         <span className="inline-flex w-[4.6rem] justify-center">{primary.map((p) => (
           <button key={p[0]} className="btn-primary w-full shrink-0 px-2 py-2 text-sm" disabled={!!busy} onClick={() => run(p)}>{p[1]}</button>))}</span>
       </div>
@@ -981,13 +981,17 @@ function BookingLinkDialog({ clinic, entry, bookings, close, done }: { clinic: s
 }
 
 // patient code: western digits (662691), click = copy
-function CodeChip({ code, big }: { code: string; big?: boolean }) {
+// code colour follows the visit type: كشف = brown/white, استشارة = yellow/black (blue when unknown)
+function CodeChip({ code, big, proc }: { code: string; big?: boolean; proc?: string | null }) {
   const [ok, setOk] = useState(false);
   const c = toWesternDigits(code);
+  const tone = /كشف/.test(proc ?? '') ? 'bg-[#6b3e26] text-white hover:bg-[#5a321e]'
+    : /استشار/.test(proc ?? '') ? 'bg-yellow-400 text-black hover:bg-yellow-300'
+    : 'bg-blue-700 text-white hover:bg-blue-800';
   return (
     <button type="button" dir="ltr" title="كود المريض – اضغط للنسخ"
       onClick={(ev) => { ev.stopPropagation(); copyText(c); setOk(true); setTimeout(() => setOk(false), 1200); }}
-      className={`${big ? '' : 'qcode'} rounded-lg px-2 py-0.5 font-black leading-tight tracking-wide text-white transition ${ok ? 'bg-emerald-600' : 'bg-blue-700 hover:bg-blue-800'} ${big ? 'text-2xl' : 'text-lg'}`}>
+      className={`${big ? '' : 'qcode'} rounded-lg px-2 py-0.5 font-black leading-tight tracking-wide transition ${ok ? 'bg-emerald-600 text-white' : tone} ${big ? 'text-2xl' : 'text-lg'}`}>
       {ok ? '✓ نُسخ' : c}</button>
   );
 }
