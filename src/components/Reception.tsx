@@ -981,12 +981,12 @@ function BookingLinkDialog({ clinic, entry, bookings, close, done }: { clinic: s
 }
 
 // patient code: western digits (662691), click = copy
-// code colour follows the visit type: كشف = brown/white, استشارة = yellow/black (blue when unknown)
+// code colour follows the visit type: كشف = brown/white, استشارة = sky blue/black (blue when unknown)
 function CodeChip({ code, big, proc }: { code: string; big?: boolean; proc?: string | null }) {
   const [ok, setOk] = useState(false);
   const c = toWesternDigits(code);
   const tone = /كشف/.test(proc ?? '') ? 'bg-[#6b3e26] text-white hover:bg-[#5a321e]'
-    : /استشار/.test(proc ?? '') ? 'bg-yellow-400 text-black hover:bg-yellow-300'
+    : /استشار/.test(proc ?? '') ? 'bg-sky-400 text-black hover:bg-sky-300'
     : 'bg-blue-700 text-white hover:bg-blue-800';
   return (
     <button type="button" dir="ltr" title="كود المريض – اضغط للنسخ"
