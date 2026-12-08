@@ -100,16 +100,17 @@ export default function Summary({ clinic }: { clinic: string }) {
         {d.role === 'admin' && <ClosingCard clinic={clinic} date={date} T={payTotals(d.entries, d.fee ?? 0)} />}
         <table className="w-full border-collapse text-[12px]">
           <thead><tr className="bg-slate-100 text-start">
-            {['الرقم', 'الموعد', 'الاسم', 'النوع', 'الدفع', 'الحالة', 'النداء', 'الدخول', 'الانتهاء', 'المدة (من النداء)'].map((h) => <th key={h} className="border border-slate-200 px-2 py-1 text-start">{h}</th>)}
+            {['م', 'رقم الدور', 'الموعد', 'الاسم', 'النوع', 'الدفع', 'الحالة', 'النداء', 'الدخول', 'الانتهاء', 'المدة (من النداء)'].map((h) => <th key={h} className="border border-slate-200 px-2 py-1 text-start">{h}</th>)}
           </tr></thead>
-          <tbody>{withBreaks(sortByEntry(d.entries)).map((row: any, i: number) => row.brk ? (
+          <tbody>{withBreaks(sortByEntry(d.entries)).map((row: any, i: number, all: any[]) => row.brk ? (
             <tr key={'b' + i} className="break-inside-avoid bg-amber-50">
-              <td colSpan={10} className="border border-amber-200 px-2 py-1 text-center font-bold text-amber-800">
+              <td colSpan={11} className="border border-amber-200 px-2 py-1 text-center font-bold text-amber-800">
                 ☕ استراحة الطبيب – {minutesAr(row.brk.min, A)} <span className="num font-normal">({fmtTs12(row.brk.from)} ← {fmtTs12(row.brk.to)})</span>
               </td>
             </tr>) : ((e: any) => (
             <tr key={i} className="break-inside-avoid">
-              <td className="num border border-slate-200 px-2 py-1 font-bold">{e.queue_number ? A(e.queue_number) : '—'}{e.priority ? ' ⚑' : ''}</td>
+              <td className="num border border-slate-200 bg-slate-50 px-2 py-1 text-center font-black text-ink-900">{all.slice(0, i + 1).filter((r: any) => !r.brk).length}</td>
+              <td className="num border border-slate-200 px-2 py-1 text-slate-500">{e.queue_number ? A(e.queue_number) : '—'}{e.priority ? ' ⚑' : ''}</td>
               <td className="num border border-slate-200 px-2 py-1">{fmtTime12(e.appt_time)}</td>
               <td className="border border-slate-200 px-2 py-1">{e.patient_name}{e.source === 'walkin' ? ' (بدون حجز)' : ''}</td>
               <td className="border border-slate-200 px-1 py-1 text-center">{e.procedure ? (
