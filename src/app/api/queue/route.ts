@@ -8,6 +8,7 @@ import { bookingsList } from '@/lib/server/bookings';
 import { listStaffMsgs } from '@/lib/server/staffMsg';
 export const runtime = 'nodejs';
 import { getFee } from '@/lib/server/fees';
+import { bookingOrderOn } from '@/lib/server/bookOrder';
 import { after } from 'next/server';
 import { checkSyncAlert } from '@/lib/server/alert';
 export const dynamic = 'force-dynamic';
@@ -73,7 +74,7 @@ export const GET = handle(async (req) => {
   }
   const d = display.data;
   return json({
-    ok: true, today, clinic: c, role: me.role, fee: me.role === 'admin' ? await getFee(clinic, today) : null, policy: settings.policy, room_label: settings.room_label,
+    ok: true, today, clinic: c, role: me.role, booking_order: await bookingOrderOn(clinic).catch(() => false), fee: me.role === 'admin' ? await getFee(clinic, today) : null, policy: settings.policy, room_label: settings.room_label,
     voice: { includeName: settings.voice.includeName, provider: settings.voice.provider },
     day: day.data ?? { version: 0, paused: false, current_entry_id: null },
     entries: list,

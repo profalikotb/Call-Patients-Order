@@ -6,6 +6,7 @@ import { handle, json, requireStaff, clinicParam, HttpError } from '@/lib/server
 import { db } from '@/lib/server/db';
 import { sessionDate } from '@/lib/server/session';
 import { bookingsList } from '@/lib/server/bookings';
+import { applyBookOrder } from '@/lib/server/bookOrder';
 export const runtime = 'nodejs';
 
 const S = (v: unknown, n: number) => (v === null || v === undefined ? '' : String(v).trim().slice(0, n));
@@ -19,7 +20,7 @@ export const POST = handle(async (req) => {
   const date = await sessionDate(clinic);
   const t = db().from('booking_links');
   const fail = (e: any) => { throw new HttpError(500, /booking_links/.test(String(e?.message)) ? 'Run supabase/migrations/015_booking_links.sql first' : String(e?.message || e)); };
-  if (b.unlink) { const { error } = await t.delete().eq('entry_id', b.entry_id).eq('clinic_id', clinic); if (error) fail(error); return json({ ok: true }); }
+  if (b.unlink) { const { error } = await t.delete().eq('entry_id', b.entry_id).eq('clinic_id', clinic); if (error) fail(error); await applyBookOrder(clinic, date).catch(() => 0); return json({ ok: true }); }
 
   const serial = Number(b.serial) || null;
   const fromFeed = serial ? (await bookingsList(date)).find((x) => x.serial === serial) : undefined;
@@ -34,5 +35,6 @@ export const POST = handle(async (req) => {
   if (!row.b_time && !row.serial) throw new HttpError(400, 'اكتب رقم الحجز أو الوقت');
   const { error } = await t.upsert(row, { onConflict: 'entry_id' });
   if (error) fail(error);
+  await applyBookOrder(clinic, date).catch(() => 0);          // a linked booking moves the patient to his booking place
   return json({ ok: true, link: row });
 });

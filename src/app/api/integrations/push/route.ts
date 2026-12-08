@@ -5,6 +5,7 @@
 // { "source": "DRALIKOTB", "date": "2026-11-08",
 //   "rows": [ { "call_no":1, "booking_id":"28838", "date":"08/11/2026", "clinic":"مصر الجديدة",
 //               "name":"…", "phone":"…", "kind":"استشارة", "seen":true, "patient_code":"2" }, … ] }
+import { applyBookOrder } from '@/lib/server/bookOrder';
 import { timingSafeEqual } from 'node:crypto';
 import { handle, json, HttpError } from '@/lib/server/http';
 import { rpc } from '@/lib/server/db';
@@ -80,6 +81,8 @@ export const POST = handle(async (req) => {
     const codes: Record<string, string> = {};
     for (const r of b.rows as any[]) { const bid = S(r.booking_id, 30); if (bid) codes[bid] = S(r.patient_code, 30); }
     for (const id of targets) await rpc('queue_set_codes', { p_clinic: id, p_date: today, p_codes: codes }).catch(() => {});
+    // order the waiting list by the online booking table (migration 019; off → Oracle order)
+    for (const id of targets) await applyBookOrder(id, today).catch(() => 0);
     return json({ ok: true, source: S(b.source, 40) || 'desktop', date: today, rows: b.rows.length,
       clinics: Object.fromEntries(Object.entries(out).map(([k, v]: any) => [k, {
         inserted: v.inserted, updated: v.updated, removed: v.removed, seen_done: v.seen_done ?? 0, mirrored: v.mirrored ?? 0 }])),

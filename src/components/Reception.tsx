@@ -406,9 +406,21 @@ export default function Reception({ clinic }: { clinic: string }) {
               <span>{ar ? 'شاشة الانتظار' : 'Waiting display'}<span className="ms-1 text-[10px] font-normal text-slate-500">{data.display?.audio_ready ? (ar ? '· الصوت مفعّل' : '· sound on') : (ar ? '· بالصوت' : '· sound')}</span></span>
             </button>
           )}
-          <span className="ms-auto self-center text-[11px] text-slate-400">
-            {data.policy === 'time' ? 'ترتيب حسب الموعد' : data.policy === 'checkin' ? 'ترتيب حسب الوصول' : 'أرقام يدوية'}
-          </span>
+          {isAdmin ? (
+            <button className={`btn ms-auto font-bold ${data.booking_order ? 'bg-indigo-600 text-white hover:bg-indigo-700' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}
+              title={data.booking_order ? 'الدور مرتب حسب جدول الحجز – المحجوزون أولاً بترتيب الحجز ثم غير المحجوزين. اضغط للرجوع لترتيب أوراكل' : 'الدور مرتب حسب أوراكل (التسجيل). اضغط للترتيب حسب جدول الحجز'}
+              disabled={!!busy} onClick={async () => {
+                const on = !data.booking_order;
+                setBusy('border');
+                const j = await (await fetch('/api/booking-order', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ clinic, on }) })).json().catch(() => ({}));
+                setBusy(null);
+                if (j.ok) flash(on ? `🔢 الترتيب حسب الحجز${j.changed ? ` – أعيد ترقيم ${j.changed}` : ''}` : '🔢 الترتيب حسب أوراكل'); else flash(String(j.detail || j.error || 'تعذّر'), 'err');
+                load();
+              }}>🔢 {data.booking_order ? 'الترتيب: حسب الحجز ✓' : 'الترتيب: حسب أوراكل'}</button>
+          ) : (
+            <span className="ms-auto self-center text-[11px] text-slate-400">
+              {data.booking_order ? 'الترتيب حسب جدول الحجز' : data.policy === 'time' ? 'ترتيب حسب الموعد' : data.policy === 'checkin' ? 'ترتيب حسب الوصول' : 'أرقام يدوية'}
+            </span>)}
         </section>
 
         {/* one slim line: session + list source (wraps on small screens) */}
@@ -658,6 +670,8 @@ function Row({ clinic, reload, e, N, ar, lang, SL, isCurrent, busy, policy, open
           {e.booked_time && <span className="chip bg-indigo-600 font-bold text-white" title={e.booked_name ? `محجوز باسم: ${e.booked_name}` : 'له حجز إلكتروني اليوم'}>
             📅 محجوز {cleanTime(e.booked_time)}{e.booked_serial ? <span className="num"> · #{N(e.booked_serial)}</span> : null}</span>}
           {e.booked_name && <span className="text-xs text-indigo-700">(باسم {e.booked_name})</span>}
+          {e.sheet_number != null && e.queue_number != null && e.sheet_number !== e.queue_number && (
+            <span className="num text-[11px] text-slate-400" title="رقم التسجيل في أوراكل – الدور هنا مرتب حسب جدول الحجز">أوراكل {e.sheet_number}</span>)}
           {hasFeed && !e.booked_time && !['done', 'cancelled'].includes(st) && (
             <button onClick={linkBooking} className="chip bg-slate-100 text-slate-500 hover:bg-indigo-50 hover:text-indigo-700"
               title="لا يوجد حجز إلكتروني بنفس الكود – اضغط للربط بحجز باسم آخر">بدون حجز · ربط؟</button>)}

@@ -21,6 +21,7 @@ afterAll(async () => { await stopDb(db); });
 beforeEach(async () => {
   await db.query('truncate queue_entries, queue_days, announcements, audit_log, display_state cascade');
   await db.query("update clinic_settings set policy='time' where clinic_id=$1", [T]);
+  await db.query("update app_config set value = '{}' where key = 'booking_order'");   // Oracle order (019 off)
 });
 
 describe('رقم النداء from the sheet', () => {

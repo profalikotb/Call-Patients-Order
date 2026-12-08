@@ -35,7 +35,7 @@ export async function bookingsByCode(date: string): Promise<Map<string, Booking>
 }
 
 // "7:30:00 pm" / "PM 07:30" / "19:30" → minutes after midnight (unknown → end)
-function minutes(t: string): number {
+export function minutes(t: string): number {
   const m = t.match(/(\d{1,2}):(\d{2})/); if (!m) return 1e9;
   let h = Number(m[1]) % 12; const min = Number(m[2]);
   if (/pm|م/i.test(t)) h += 12; else if (!/am|ص/i.test(t) && Number(m[1]) >= 12) h = Number(m[1]);
