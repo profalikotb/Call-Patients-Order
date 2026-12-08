@@ -147,6 +147,9 @@ export default function Reception({ clinic }: { clinic: string }) {
       : action === 'repeat' ? ents.find((e) => e.id === data?.day?.current_entry_id)
       : ents.filter((e) => e.status === 'waiting').sort((a, b) => (a.position ?? 1e9) - (b.position ?? 1e9))[0];
     const codeOf = (e: any) => (e?.patient_code ? toWesternDigits(String(e.patient_code)) : '');
+    if (action === 'call_next' && guess && (data?.bookings?.length ?? 0) > 0 && !guess.booked_time && !guess.no_booking) {
+      flash(`⚠ حدّد أولاً للمريض التالي ${guess.patient_name}: «بدون حجز» أو «ربط بحجز»`, 'err'); return;
+    }
     let copied = codeOf(guess);
     if (copied) copyText(copied);
     setBusy(action + (entryId ?? '')); setMenu(null);
@@ -580,6 +583,13 @@ export default function Reception({ clinic }: { clinic: string }) {
             </div>
           </div>
 
+          {(() => {
+            const und = (data.bookings?.length ?? 0) > 0 ? entries.filter((x) => x.status === 'waiting' && !x.booked_time && !x.no_booking) : [];
+            return und.length > 0 && (
+              <div className="flex items-center gap-2 border-y border-amber-300 bg-amber-50 px-3 py-1.5 text-sm font-bold text-amber-900">
+                ⚠ {und.length} مريض بدون تحديد الحجز – اختر لكل واحد «🚫 بدون حجز» أو «🔗 ربط بحجز» حتى يُرتب الدور صحيحاً
+              </div>);
+          })()}
           <div ref={listRef} className={`divide-y divide-slate-100 dens-${dens}`}>
             {shown.length === 0 && <div className="p-8 text-center text-sm text-slate-400">{t('emptyQueue')}</div>}
             {shown.map((e) => (
@@ -614,6 +624,12 @@ export default function Reception({ clinic }: { clinic: string }) {
 }
 
 function Row({ clinic, reload, e, N, ar, lang, SL, isCurrent, busy, policy, open, setOpen, act, askNumber, confirm, linkBooking, unlinkBooking, hasFeed, whatsApp, notify }: any) {
+  const undecided = hasFeed && !e.booked_time && !e.no_booking && e.status === 'waiting';
+  const confirmNoBooking = async () => {
+    const j = await (await fetch('/api/booking-link', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ clinic, entry_id: e.id, no_booking: true }) })).json().catch(() => ({}));
+    if (j.ok) notify?.(`🚫 ${e.patient_name}: بدون حجز – في آخر الترتيب`); else notify?.(String(j.detail || j.error || 'تعذّر'), 'err');
+    reload();
+  };
   const st = e.status as Status;
   const primary: [string, string, any?][] = [];
   if (st === 'booked') primary.push(['checkin', 'تسجيل وصول']);
@@ -635,13 +651,14 @@ function Row({ clinic, reload, e, N, ar, lang, SL, isCurrent, busy, policy, open
   if (['waiting', 'booked'].includes(st) || policy === 'manual') more.push(['__number', 'تعيين رقم الدور']);
   if (!['done', 'cancelled'].includes(st)) more.push(['cancel', 'إلغاء الحجز']);
   more.push(['__link', e.booked_via === 'link' ? '📅 تغيير الحجز الإلكتروني المرتبط' : '📅 ربط بحجز إلكتروني (باسم آخر)']);
-  if (e.booked_via === 'link') more.push(['__unlink', 'إلغاء ربط الحجز']);
+  if (e.booked_via === 'link' || e.no_booking) more.push(['__unlink', e.no_booking ? 'إلغاء «بدون حجز» (إعادة التحديد)' : 'إلغاء ربط الحجز']);
 
   const run = ([a, , args]: [string, string, any?]) => {
     if (a === '__number') return askNumber();
     if (a === '__link') return linkBooking();
-    if (a === '__unlink') return confirm(`إلغاء ربط ${e.patient_name} بالحجز الإلكتروني؟`, unlinkBooking);
+    if (a === '__unlink') return confirm(e.no_booking ? `إعادة تحديد حجز ${e.patient_name}؟` : `إلغاء ربط ${e.patient_name} بالحجز الإلكتروني؟`, unlinkBooking);
     if (a === 'cancel') return confirm(`إلغاء دور ${e.patient_name}؟`, () => act('cancel', e.id));
+    if (a === 'call' && undecided) return notify?.(`⚠ حدّد أولاً لـ ${e.patient_name}: «بدون حجز» أو «ربط بحجز»`, 'err');
     // «نداء»: act() copies the patient code (to paste in Oracle) and shows it in the message
     act(a, e.id, args ?? {});
   };
@@ -672,9 +689,14 @@ function Row({ clinic, reload, e, N, ar, lang, SL, isCurrent, busy, policy, open
           {e.booked_name && <span className="text-xs text-indigo-700">(باسم {e.booked_name})</span>}
           {e.sheet_number != null && e.queue_number != null && e.sheet_number !== e.queue_number && (
             <span className="num text-[11px] text-slate-400" title="رقم التسجيل في أوراكل – الدور هنا مرتب حسب جدول الحجز">أوراكل {e.sheet_number}</span>)}
-          {hasFeed && !e.booked_time && !['done', 'cancelled'].includes(st) && (
-            <button onClick={linkBooking} className="chip bg-slate-100 text-slate-500 hover:bg-indigo-50 hover:text-indigo-700"
-              title="لا يوجد حجز إلكتروني بنفس الكود – اضغط للربط بحجز باسم آخر">بدون حجز · ربط؟</button>)}
+          {hasFeed && !e.booked_time && !['done', 'cancelled'].includes(st) && (e.no_booking
+            ? <button onClick={linkBooking} className="chip bg-slate-200 px-2.5 py-1 text-sm font-bold text-slate-700 hover:bg-indigo-100"
+                title="تم تأكيد أنه بدون حجز (في آخر الترتيب) – اضغط إن وُجد له حجز باسم آخر">🚫 بدون حجز ✓</button>
+            : <span className="inline-flex animate-pulse items-center gap-1 rounded-full bg-amber-100 p-0.5 ring-2 ring-amber-400 hover:animate-none" title="لا يوجد حجز بنفس الكود – اختر إجبارياً حتى يُوضع في مكانه الصحيح">
+                <span className="px-1.5 text-xs font-black text-amber-900">⚠ حدّد:</span>
+                <button onClick={confirmNoBooking} className="rounded-full bg-rose-600 px-3 py-1 text-sm font-black text-white hover:bg-rose-700">🚫 بدون حجز</button>
+                <button onClick={linkBooking} className="rounded-full bg-indigo-600 px-3 py-1 text-sm font-black text-white hover:bg-indigo-700">🔗 ربط بحجز</button>
+              </span>)}
         </div>
         <div className="qline2 mt-0.5 flex flex-wrap items-center gap-x-3 text-xs text-slate-500">
           <span className="num">{fmtTime12(e.appt_time, lang)}</span>

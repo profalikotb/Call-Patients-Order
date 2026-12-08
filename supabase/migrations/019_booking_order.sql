@@ -8,6 +8,8 @@
 -- Run ONCE in Supabase → SQL Editor (after 001-018). Safe to re-run.
 -- ============================================================================
 alter table queue_entries add column if not exists book_rank numeric;
+-- reception must decide for every patient without a matching booking: «بدون حجز» (confirmed) or «ربط بحجز»
+alter table booking_links add column if not exists no_booking boolean not null default false;
 
 insert into app_config (key, value)
 values ('booking_order', '{"heliopolis": true, "toukh": true}'::jsonb)

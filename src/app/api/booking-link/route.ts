@@ -22,6 +22,13 @@ export const POST = handle(async (req) => {
   const fail = (e: any) => { throw new HttpError(500, /booking_links/.test(String(e?.message)) ? 'Run supabase/migrations/015_booking_links.sql first' : String(e?.message || e)); };
   if (b.unlink) { const { error } = await t.delete().eq('entry_id', b.entry_id).eq('clinic_id', clinic); if (error) fail(error); await applyBookOrder(clinic, date).catch(() => 0); return json({ ok: true }); }
 
+  if (b.no_booking) {                                        // confirmed: this patient has no online booking → last in order
+    const { error } = await t.upsert({ entry_id: b.entry_id, clinic_id: clinic, service_date: date, serial: null, b_name: null, b_time: null,
+      b_phone: null, b_code: null, no_booking: true, created_by: me.name || me.sub }, { onConflict: 'entry_id' });
+    if (error) throw new HttpError(500, /no_booking/.test(String(error.message)) ? 'Run supabase/migrations/019_booking_order.sql again (adds «بدون حجز»)' : String(error.message));
+    await applyBookOrder(clinic, date).catch(() => 0);
+    return json({ ok: true, no_booking: true });
+  }
   const serial = Number(b.serial) || null;
   const fromFeed = serial ? (await bookingsList(date)).find((x) => x.serial === serial) : undefined;
   const row = {
@@ -30,7 +37,7 @@ export const POST = handle(async (req) => {
     b_time: S(b.time, 20) || fromFeed?.time || null,
     b_phone: wa(S(b.phone, 30)) || fromFeed?.phone || null,
     b_code: fromFeed?.code || null,
-    created_by: me.name || me.sub,
+    created_by: me.name || me.sub, no_booking: false,
   };
   if (!row.b_time && !row.serial) throw new HttpError(400, 'اكتب رقم الحجز أو الوقت');
   const { error } = await t.upsert(row, { onConflict: 'entry_id' });

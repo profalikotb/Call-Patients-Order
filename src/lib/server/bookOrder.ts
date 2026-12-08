@@ -21,7 +21,7 @@ export async function applyBookOrder(clinic: string, date: string): Promise<numb
   if (!(await bookingOrderOn(clinic))) return 0;
   const [ents, links, list] = await Promise.all([
     db().from('queue_entries').select('id,patient_code,status').eq('clinic_id', clinic).eq('service_date', date).neq('status', 'cancelled'),
-    db().from('booking_links').select('entry_id,serial,b_time').eq('clinic_id', clinic).eq('service_date', date).then((r) => r.data ?? [], () => []),
+    db().from('booking_links').select('*').eq('clinic_id', clinic).eq('service_date', date).then((r) => r.data ?? [], () => []),
     bookingsList(date),
   ]);
   if (ents.error) throw new Error(ents.error.message);
@@ -33,6 +33,7 @@ export async function applyBookOrder(clinic: string, date: string): Promise<numb
   const ranks: Record<string, number | null> = {};
   for (const e of ents.data ?? []) {
     const l = linkBy.get(e.id);
+    if (l?.no_booking) { ranks[e.id] = null; continue; }
     const fromLink = l ? (l.serial && bySerial.get(l.serial)) || (l.b_time ? { time: String(l.b_time), serial: Number(l.serial) || 999 } : null) : null;
     const b = fromLink || (e.patient_code ? byCode.get(String(e.patient_code)) : undefined);
     const r = b ? rankOf(b) : null;

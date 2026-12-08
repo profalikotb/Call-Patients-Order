@@ -58,6 +58,7 @@ export const GET = handle(async (req) => {
     // booking: linked by hand (another name / serial) wins, else same patient code
     ...(() => {
       const l = linkBy.get(r.id); const bk = r.patient_code ? books.get(String(r.patient_code)) : undefined;
+      if (l?.no_booking) return { wa_phone: bk?.phone || null, booked_time: null, booked_serial: null, booked_name: null, booked_via: null, no_booking: true };
       if (l) return { wa_phone: l.b_phone || bk?.phone || null, booked_time: l.b_time || null, booked_serial: l.serial ?? null,
         booked_name: l.b_name && l.b_name !== r.patient_name ? l.b_name : null, booked_via: 'link' };
       return { wa_phone: bk?.phone || null, booked_time: bk?.time || null, booked_serial: bk?.serial ?? null, booked_name: null, booked_via: bk ? 'code' : null };
