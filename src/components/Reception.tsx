@@ -625,6 +625,16 @@ export default function Reception({ clinic }: { clinic: string }) {
 
 function Row({ clinic, reload, e, N, ar, lang, SL, isCurrent, busy, policy, open, setOpen, act, askNumber, confirm, linkBooking, unlinkBooking, hasFeed, whatsApp, notify }: any) {
   const undecided = hasFeed && !e.booked_time && !e.no_booking && e.status === 'waiting';
+  // queue-number badge: colour tells the state at a glance
+  const isNext = e.status === 'waiting' && e.position === 0;
+  const [numCls, numTip] = isCurrent ? ['bg-gradient-to-b from-amber-300 to-amber-500 text-ink-950 ring-2 ring-amber-300', 'الحالي']
+    : e.status === 'in_room' ? ['bg-gradient-to-b from-emerald-500 to-emerald-700 text-white', 'داخل الكشف']
+    : e.status === 'called' ? ['bg-gradient-to-b from-amber-400 to-orange-500 text-white', 'تم النداء']
+    : isNext ? ['bg-gradient-to-b from-emerald-500 to-emerald-700 text-white ring-2 ring-emerald-300 animate-pulse', 'التالي']
+    : e.status === 'waiting' && e.booked_time ? ['bg-gradient-to-b from-indigo-500 to-indigo-700 text-white', 'منتظر – محجوز']
+    : e.status === 'waiting' ? ['bg-gradient-to-b from-slate-600 to-slate-800 text-white', 'منتظر – بدون حجز']
+    : ['done', 'cancelled'].includes(e.status) ? ['bg-slate-100 text-slate-400', '']
+    : ['bg-gradient-to-b from-rose-400 to-rose-600 text-white', ''];                  // absent / postponed
   const confirmNoBooking = async () => {
     const j = await (await fetch('/api/booking-link', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ clinic, entry_id: e.id, no_booking: true }) })).json().catch(() => ({}));
     if (j.ok) notify?.(`🚫 ${e.patient_name}: بدون حجز – في آخر الترتيب`); else notify?.(String(j.detail || j.error || 'تعذّر'), 'err');
@@ -669,7 +679,7 @@ function Row({ clinic, reload, e, N, ar, lang, SL, isCurrent, busy, policy, open
       e.priority ? 'border-rose-500 bg-rose-50/40' :
       st === 'waiting' ? 'border-sky-400' : st === 'called' ? 'border-amber-400 bg-amber-50/50' : st === 'in_room' ? 'border-violet-500 bg-violet-50/50' :
       st === 'absent' || st === 'postponed' ? 'border-rose-300' : 'border-transparent'} ${st === 'cancelled' || st === 'done' ? 'bg-slate-50 opacity-55' : ''}`}>
-      <div className={`qnum num grid h-12 w-12 shrink-0 place-items-center rounded-xl text-xl font-extrabold ${isCurrent ? 'bg-gold-500 text-ink-950' : 'bg-slate-100 text-ink-800'}`}>{N(e.queue_number)}</div>
+      <div title={numTip} className={`qnum num grid h-12 w-12 shrink-0 place-items-center rounded-xl text-2xl font-black shadow-sm ${numCls}`}>{N(e.queue_number)}</div>
       {/* fixed columns beside the number: code (click = copy) + the main action (نداء / دخول …) */}
       <div className="qcols flex shrink-0 items-center gap-1.5">
         <span className="inline-flex w-[5.6rem] justify-center">{e.patient_code ? <CodeChip code={String(e.patient_code)} proc={e.procedure} /> : <span className="text-xs text-slate-300">—</span>}</span>
