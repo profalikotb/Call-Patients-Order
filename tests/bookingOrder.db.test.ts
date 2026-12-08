@@ -55,6 +55,15 @@ describe('queue order by the booking table', () => {
     await ranks({ A: 1, B: 2, X: null });
     expect(await nums()).toEqual({ A: 1, B: 2, X: 3 });
   });
+  it('numbers are compact 1…N even when Oracle numbers were high (total 3 → 1,2,3)', async () => {
+    await sync([row('X', 17), row('B', 20), row('A', 22)]);
+    await ranks({ A: 1, B: 2, X: null });
+    expect(await nums()).toEqual({ A: 1, B: 2, X: 3 });
+    await act('call_next');                                     // A called as 1
+    await sync([row('X', 17), row('B', 20), row('A', 22), row('C', 30)]);
+    await ranks({ A: 1, B: 2, C: 3, X: null });
+    expect(await nums()).toEqual({ A: 1, B: 2, C: 3, X: 4 });
+  });
   it('switching off restores the Oracle numbers', async () => {
     await sync([row('X', 1), row('A', 2)]);
     await ranks({ A: 1, X: null });
